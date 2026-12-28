@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Release tag to attach the APK to'
         required: false
-        default: 'gameshub-1.0-app'
+        default: 'gameshub-1.0.1-app'
 
 permissions:
   contents: write
@@ -53,17 +53,19 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt" dump badging "$APK" | grep -E "^package:"
-          cp "$APK" app/build/outputs/apk/debug/gameshub-1.0-debug.apk
-          ls -l app/build/outputs/apk/debug/gameshub-1.0-debug.apk
-          sha256sum app/build/outputs/apk/debug/gameshub-1.0-debug.apk
+          unzip -l "$APK" | grep -q "classes.dex"
+          unzip -l "$APK" | grep -q "assets/index.html"
+          cp "$APK" app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk
+          ls -l app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk
+          sha256sum app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk
 
       - name: Publish release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.release_tag || 'gameshub-1.0-app' }}
+          TAG: ${{ github.event.inputs.release_tag || 'gameshub-1.0.1-app' }}
         run: |
           set -e
           if ! gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" -R "${{ github.repository }}" --title "$TAG" --notes "APK $TAG" --latest
           fi
-          gh release upload "$TAG" -R "${{ github.repository }}" app/build/outputs/apk/debug/gameshub-1.0-debug.apk --clobber
+          gh release upload "$TAG" -R "${{ github.repository }}" app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk --clobber
