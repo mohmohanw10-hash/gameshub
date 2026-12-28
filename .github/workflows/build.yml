@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Release tag to attach the APK to'
         required: false
-        default: 'gameshub-1.0.1-app'
+        default: 'gameshub-1.1-app'
 
 permissions:
   contents: write
@@ -25,13 +25,18 @@ jobs:
           set -e
           mkdir -p app/src/main/assets
           curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/releases/assets/960644814" -o asset.json
+            "https://api.github.com/repos/${{ github.repository }}/releases/assets/961072801" -o asset.json
           ID=$(python3 -c "import json;print(json.load(open('asset.json'))['id'])")
           echo "asset id $ID"
           curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
             "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ID" -o app/src/main/assets/index.html
           wc -c app/src/main/assets/index.html
           grep -q "var GAMES" app/src/main/assets/index.html
+          grep -q 'data-g="shapes-pair.html"' app/src/main/assets/index.html
+          grep -q 'data-g="balance.html"' app/src/main/assets/index.html
+          grep -q 'data-g="number-jump.html"' app/src/main/assets/index.html
+          grep -q 'data-g="hot-air-balloon.html"' app/src/main/assets/index.html
+          grep -q 'data-g="cup-ball.html"' app/src/main/assets/index.html
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -55,17 +60,17 @@ jobs:
           "$BT/aapt" dump badging "$APK" | grep -E "^package:"
           unzip -l "$APK" | grep -q "classes.dex"
           unzip -l "$APK" | grep -q "assets/index.html"
-          cp "$APK" app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk
-          ls -l app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk
-          sha256sum app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk
+          cp "$APK" app/build/outputs/apk/debug/gameshub-1.1-debug.apk
+          ls -l app/build/outputs/apk/debug/gameshub-1.1-debug.apk
+          sha256sum app/build/outputs/apk/debug/gameshub-1.1-debug.apk
 
       - name: Publish release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.release_tag || 'gameshub-1.0.1-app' }}
+          TAG: ${{ github.event.inputs.release_tag || 'gameshub-1.1-app' }}
         run: |
           set -e
           if ! gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" -R "${{ github.repository }}" --title "$TAG" --notes "APK $TAG" --latest
           fi
-          gh release upload "$TAG" -R "${{ github.repository }}" app/build/outputs/apk/debug/gameshub-1.0.1-debug.apk --clobber
+          gh release upload "$TAG" -R "${{ github.repository }}" app/build/outputs/apk/debug/gameshub-1.1-debug.apk --clobber
